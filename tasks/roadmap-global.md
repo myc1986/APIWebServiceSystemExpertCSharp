@@ -1,13 +1,14 @@
 # Expert — Feuille de route globale d’assemblage
-**État : proposition auditée statiquement — à valider avant migration.** Trois dépôts maintenus, branches historiques intactes; aucune application déployée ni résultat de test runtime attesté à ce stade.
+**État : proposition auditée statiquement — à valider avant migration.** Quatre dépôts maintenus, branches historiques intactes; aucune application déployée ni résultat de test runtime attesté à ce stade.
 
 ## Inventaire & dépendances
 | Dépôt | Branche | État observé | Rôle cible proposé |
 |---|---|---|---|
-| QuestionnaireExpert | Prod | WCF/ASMX .NET Framework 4.5.1; référence externe QuestionnaireWebExpert absente; état en mémoire | Client questionnaire multiplateforme et adaptateur des anciens parcours |
+| APIQuestionnaireWebExpert | master | Bibliothèques historiques dupliquées et gestionnaire Q/R statique; source retrouvée | Domaine pur et ports de stockage |
+| QuestionnaireExpert | Prod | WCF/ASMX .NET Framework 4.5.1; dépendance retrouvée dans APIQuestionnaireWebExpert, intégration à refaire; état en mémoire | Client questionnaire multiplateforme et adaptateur des anciens parcours |
 | APIWebServiceSystemExpertCSharp | Prod | .NET Framework 4.5 et Silverlight 5, classes vides | SDK/contrats .NET et façade API versionnée |
 | ProjetWCF_SystemExpertWebService | master | ASP.NET HTTP handler, EF5 / modèle MySQL, CRUD Question/Reponse et plusieurs formats | Moteur métier, cas d'usage et stockage durable |
-La répartition cible est une hypothèse basée sur les sources, à valider (le moteur d'inférence expert proprement dit n'est pas démontré). Le questionnaire externe manque; identifier sa source avant reconstitution et comparer les branches Dev.
+La répartition cible est une hypothèse basée sur les sources, à valider (le moteur d'inférence expert proprement dit n'est pas démontré). La bibliothèque externe a été identifiée dans APIQuestionnaireWebExpert; vérifier les divergences de namespace et contrats.
 
 ## Architecture cible
 ```mermaid
@@ -15,6 +16,7 @@ flowchart TD
     U[Web PWA / clients mobile desktop] --> Q[QuestionnaireExpert]
     Q --> A[APIWebServiceSystemExpertCSharp SDK / façade]
     A -->|Contrat HTTPS versionné| W[ProjetWCF moteur / application]
+    W --> M[APIQuestionnaireWebExpert / domaine]
     W --> D[(Base relationnelle)]
     A -. identité / droits .-> I[OIDC à valider]
     W -. traces métriques .-> O[Observabilité]
@@ -24,14 +26,14 @@ Le domaine ne dépend ni du transport ni du stockage; pas de partage direct de t
 ## Séquence intégrée & critères
 | Jalon | Dépendances | Critères vérifiables |
 |---|---|---|
-| G0 audit + co-conception | aucune | builds historiques tentés; source manquante identifiée; règles de réponses (1:N ou 1:1), identité, données, langues, accessibilité et objectifs SLO convenus; ADR et modèle de menace approuvés |
-| G1 socle .NET 11 | G0 | 3 solutions SDK-style; compilation Linux/Windows/macOS; CI bloquante et tests de caractérisation; aucun SDK preview |
+| G0 audit + co-conception | aucune | builds historiques tentés; compatibilité source retrouvée vérifiée; règles de réponses (1:N ou 1:1), identité, données, langues, accessibilité et objectifs SLO convenus; ADR et modèle de menace approuvés |
+| G1 socle .NET 11 | G0 | 4 solutions SDK-style; compilation Linux/Windows/macOS; CI bloquante et tests de caractérisation; aucun SDK preview |
 | G2 contrat v1 | G1 | Schéma versionné création/lecture/modification/suppression des questions et réponses; status 201/204/400/404/409/405/406; erreurs structurées; fixtures et compatibilité contrôlées |
 | G3 tranche verticale | G2, WCF persistance, API SDK, questionnaire | poser question, consulter, ajouter réponse, retrouver; état persistant après redémarrage, idempotence/concurrence et accès refusé testés; parcours de bout en bout |
 | G4 parité + migration | G3 | CRUD et formats explicitement retenus; migration des données en staging avec comptage, contrôle d'intégrité et retour arrière; tests contractuels multi-versions |
 | G5 production | G4 | tests sécurité ASVS/MASVS, montée de charge 1→N réplicas et verticale, restauration sauvegarde, SBOM, signatures, staging isolé, observabilité et runbooks validés |
 | G6 distribution | G5 | builds signés et tests par plateforme, soumission store après approbation et conformité par canal; déploiement réversible |
-Une release globale épingle les trois versions / SHA dans un manifeste; la CI d'intégration checkout des références vérifiées, démarre le stockage et les services, exécute les parcours E2E, publie preuves et artefacts. Aucune dépendance sur une branche flottante en production.
+Une release globale épingle les quatre versions / SHA dans un manifeste; la CI d'intégration checkout des références vérifiées, démarre le stockage et les services, exécute les parcours E2E, publie preuves et artefacts. Aucune dépendance sur une branche flottante en production.
 
 ## Matrice multiplateforme
 - Serveurs : image OCI Linux x64/arm64; Windows et macOS en développement/CI, packages autonomes si besoin. Services côté serveur ne sont pas distribués via stores grand public.
@@ -60,5 +62,8 @@ Objectif de conception, non certification : OWASP ASVS 5.0 niveau 2 (niveau 3 se
 - Chaque lot ci-dessous doit être découpé en PR courtes, vérifié par CI et accepté après démonstration.
 
 ## Décisions ouvertes
-- Acteurs/rôles, expert humain ou règles d'inférence, données réelles et source QuestionnaireWebExpert, nombre de réponses par question, clients SOAP actifs, politique de conservation et contraintes de résidence.
+- Acteurs/rôles, expert humain ou règles d'inférence, données réelles et compatibilité de la source QuestionnaireWebExpert, nombre de réponses par question, clients SOAP actifs, politique de conservation et contraintes de résidence.
 - Hébergeur, DB cible (migration MySQL vs PostgreSQL), exigences SLO/RTO/RPO, budget, marques et stores réellement ciblés, comptes développeur/signatures. Pas de publication ni achat sans accord.
+
+## Actualisation 18/12/2026
+Le quatrième dépôt est confirmé et devient le domaine unique. Le SDK et le moteur se référencent par SHA exact dans les CI. Le dépôt central n'est créé que lorsque les composants sont validés; préserver les sources historiques et éviter de recopier le code. Premier incrément : créer, consulter, lister et répondre dans un environnement local de démonstration; aucune parité ni durabilité de production attestée.

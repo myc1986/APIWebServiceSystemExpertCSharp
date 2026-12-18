@@ -1,0 +1,2 @@
+# Manuel développeur SDK
+Initialiser HttpClient avec BaseAddress (URL racine terminée par /) et un timeout, puis ExpertClient. CreateAsync crée une question, GetAsync retourne null pour 404, ListAsync accepte offset et limit (1–100), AnswerAsync poste une réponse. Les méthodes supportent CancellationToken; les erreurs HTTP hors 404 remontent via HttpRequestException. Version initiale, aucune authentification de production implémentée.
