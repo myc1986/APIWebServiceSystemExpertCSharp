@@ -36,9 +36,9 @@ public sealed class ExpertClient(HttpClient http)
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task<HistoryAnswerDto> AskAsync(string text, CancellationToken cancellationToken = default)
+    public async Task<HistoryAnswerDto> AskAsync(string text, CancellationToken cancellationToken = default, string? locale = null)
     {
-        using var response = await http.PostAsJsonAsync("api/v1/ask", new CreateQuestion(text), cancellationToken);
+        using var response = await http.PostAsJsonAsync("api/v1/ask", new AskQuestion(text, locale), cancellationToken);
         response.EnsureSuccessStatusCode();
         var result = await response.Content.ReadFromJsonAsync<HistoryAnswerDto>(cancellationToken: cancellationToken)
             ?? throw new InvalidDataException("Missing history result");
@@ -69,6 +69,39 @@ public sealed class ExpertClient(HttpClient http)
     public async Task ReviewAsync(Guid id, Guid revision, bool approve, CancellationToken cancellationToken = default)
     {
         using var response = await http.PostAsJsonAsync($"api/v1/questions/{id:D}/review", new ReviewDecision(revision, approve), cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<IReadOnlyList<HumanFallbackTaskDto>> ListHumanFallbacksAsync(CancellationToken ct = default)
+    {
+        using var response = await http.GetAsync("api/v1/human-fallback", ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<HumanFallbackTaskDto[]>(cancellationToken: ct)
+            ?? throw new InvalidDataException("Missing fallback tasks");
+    }
+
+    public async Task<HumanFallbackStatusDto?> GetHumanFallbackAsync(Guid requestId, CancellationToken ct = default)
+    {
+        using var response = await http.GetAsync($"api/v1/human-fallback/{requestId:D}", ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<HumanFallbackStatusDto>(cancellationToken: ct)
+            ?? throw new InvalidDataException("Missing fallback result");
+        if (result.RequestId != requestId || result.QuestionId == Guid.Empty)
+            throw new InvalidDataException("Missing fallback identity");
+        if (result.Outcome == "resolved_human")
+        {
+            if (string.IsNullOrWhiteSpace(result.Answer) || result.VerifiedAt is null || result.ResolvedAt is null)
+                throw new InvalidDataException("Missing human verification evidence");
+        }
+        else if (result.Outcome != "pending_human" || result.Answer is not null || result.VerifiedAt is not null || result.ResolvedAt is not null)
+            throw new InvalidDataException("Unverified human fallback result");
+        return result;
+    }
+
+    public async Task ResolveHumanFallbackAsync(Guid requestId, Guid revision, CancellationToken ct = default)
+    {
+        using var response = await http.PostAsJsonAsync($"api/v1/human-fallback/{requestId:D}/resolve", new ResolveHumanFallback(revision), ct);
         response.EnsureSuccessStatusCode();
     }
 

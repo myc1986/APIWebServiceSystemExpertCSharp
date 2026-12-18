@@ -94,3 +94,6 @@ Le propriétaire précise que la demande d'origine portait sur trois dépôts; l
 - [ ] Authentification, rôles, audit, révocation, confidentialité et séparation effective des acteurs.
 - [ ] Recherche sémantique IA: sources autorisées et vérifiées, évaluations, seuils et abstention; jamais de génération libre.
 [Détails ADR-008](../docs/fr/adr-008-historique-verifie.md).
+
+## ADR-009 — nouveau besoin confirmé
+Le routeur de LLM doit qualifier les modèles par activité et langues, trier les coûts maximaux et respecter le plafond mensuel. Aucun budget payant autorisé par défaut. Les modèles externes ne sont autorisés qu'après décision explicite et configuration; les tests restent sans appels réels. Quand le modèle est indisponible, les crédits épuisés, une source absente ou ambiguë, la demande bascule vers un humain; préserver la source existante et enregistrer une tâche distincte si elle était déjà vérifiée. [ADR détaillé](../docs/fr/adr-009-routeur-ia-budget.md).
