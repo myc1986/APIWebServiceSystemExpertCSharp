@@ -67,3 +67,16 @@ Objectif de conception, non certification : OWASP ASVS 5.0 niveau 2 (niveau 3 se
 
 ## Actualisation 18/12/2026
 Le quatrième dépôt est confirmé et devient le domaine unique. Le SDK et le moteur se référencent par SHA exact dans les CI. Le dépôt central n'est créé que lorsque les composants sont validés; préserver les sources historiques et éviter de recopier le code. Premier incrément : créer, consulter, lister et répondre dans un environnement local de démonstration; aucune parité ni durabilité de production attestée.
+
+## Incrément livré — 18/12/2026
+- [x] Quatrième dépôt identifié et intégré; domaine pur .NET 11.
+- [x] SDK HTTP, service local, questionnaire web multilingue et test E2E épinglé.
+- [x] GitHub Actions vert sur Windows, Linux et macOS pour la première tranche.
+- [x] Documentation initiale FR/EN, diagrammes, contrôles et plan de distribution; installer portable et tests.
+- [ ] Vérifier packaging, exécution native et résultats CodeQL; compléter SCA, SBOM, secrets, couverture structurée, DAST, règles de protection.
+- [ ] Valider co-conception : multi-avis, règles, workflow et modèle données; implémenter persistance durable, autorisation et migration, parité legacy.
+- [ ] Mesurer scalabilité, disponibilité, performance et restauration; release staging signée et vérifiée.
+- [ ] Traductions complètes, accessibilité, PWA/native et publication store validées, aucun déploiement avant autorisation.
+- [ ] Créer le dépôt maître `systeme-expert-avis` dès validation des composants; manifeste d'intégration déjà dans QuestionnaireExpert, aucun doublon de sources.
+
+[Dossier d'architecture transversal](../docs/fr/dossier-architecture.md).
