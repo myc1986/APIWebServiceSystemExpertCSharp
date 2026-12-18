@@ -83,3 +83,14 @@ Le quatrième dépôt est confirmé et devient le domaine unique. Le SDK et le m
 
 ## Décision de co-conception : réponse fondée exclusivement sur l'historique humain vérifié
 Une question connue avec réponse humaine vérifiée reçoit le texte de la source, id et date de vérification. Pas de génération libre. Une question inconnue ou sans réponse vérifiée est mise en attente humaine; une proposition doit être vérifiée explicitement, avec révision anti-concurrence. L'IA sémantique future doit identifier des sources, pas inventer ni compléter leur contenu. Évaluer les paraphrases, ambiguïtés et conflits par des jeux de vérité; abstention si doute. Migrer les réponses historiques avec provenance, autorisation et statut de vérification; ne jamais supposer que les données legacy sont validées. La démo ne prouve ni séparation des identités ni persistance durable.
+
+## Précision de l'historique du projet
+Le propriétaire précise que la demande d'origine portait sur trois dépôts; le quatrième dépôt du périmètre actuel correspond au début de la modernisation interrompue, pas à une quatrième application d'origine. Le domaine est maintenu comme couche commune pour éviter toute duplication.
+
+## Priorités suivantes (ADR-008)
+- [x] Question inconnue: file humaine; question connue: réponse exacte vérifiée, ID et date.
+- [x] Proposition humaine distincte et validation/rejet explicites; API, SDK, questionnaire et tests inter-dépôts.
+- [ ] Qualifier l'option PostgreSQL et l'activation par configuration; migrer l'historique avec preuve de validation, ne rien déclarer vérifié par défaut.
+- [ ] Authentification, rôles, audit, révocation, confidentialité et séparation effective des acteurs.
+- [ ] Recherche sémantique IA: sources autorisées et vérifiées, évaluations, seuils et abstention; jamais de génération libre.
+[Détails ADR-008](../docs/fr/adr-008-historique-verifie.md).

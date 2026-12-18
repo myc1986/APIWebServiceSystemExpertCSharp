@@ -126,3 +126,6 @@ Français de référence; catalogue de textes initial FR/EN/ES/PT/DE/IT/AR/ZH/HI
 | Installateur | tests ZIP, digest, traversal, collision, symlink, RID, non-écrasement |
 | Production/stores | non acquis: sécurité, stockage durable, tests native, publication, support |
 Voir [feuille de route globale](../../tasks/roadmap-global.md) et les pull requests des quatre dépôts.
+
+## Actualisation métier : historique humain vérifié
+Les états de référence sont PendingHuman, PendingVerification, Verified. L'assistant restitue le texte exact d'une source vérifiée ou oriente vers la file humaine; il ne répond pas librement. Le chemin de vérification est séparé du chemin de consultation et protégé contre les anciennes révisions. Un adaptateur PostgreSQL configurable est proposé pour la persistance partagée en démonstration; la migration legacy et l'authentification de production restent à valider. La chronologie du projet, confirmée par le propriétaire, est trois dépôts originaux plus un dépôt du démarrage de modernisation. Voir [ADR-008](adr-008-historique-verifie.md).
