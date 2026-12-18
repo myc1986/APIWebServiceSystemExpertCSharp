@@ -22,7 +22,13 @@ var candidate = await client.GetReviewCandidateAsync(id);
 Check(candidate?.Candidate == "oui", "Reviewer reads candidate");
 await client.ReviewAsync(id, candidate!.Revision, true);
 Check(handler.Reviewed, "Explicit review revision");
-Console.WriteLine("11 SDK checks passed.");
+var fallback = await client.AskAsync("budget", locale: "fr");
+Check(fallback.HumanRequestId == handler.RequestId && fallback.Answer is null && fallback.Reason == "insufficient_credit", "Budget fallback request");
+Check((await client.GetHumanFallbackAsync(handler.RequestId))?.Answer is null, "Pending fallback cannot leak");
+var task = (await client.ListHumanFallbacksAsync()).Single();
+await client.ResolveHumanFallbackAsync(task.RequestId, task.VerifiedRevision);
+Check((await client.GetHumanFallbackAsync(task.RequestId))?.Outcome == "resolved_human", "Manual fallback resolved");
+Console.WriteLine("14 SDK checks passed.");
 
 static void Check(bool condition, string name) { if (!condition) throw new Exception(name); }
 
@@ -30,6 +36,8 @@ sealed class Stub(Guid id) : HttpMessageHandler
 {
     public bool Answered { get; private set; }
     public bool Reviewed { get; private set; }
+    public Guid RequestId { get; } = Guid.NewGuid();
+    public bool Resolved { get; private set; }
     private readonly Guid revision = Guid.NewGuid();
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -37,11 +45,21 @@ sealed class Stub(Guid id) : HttpMessageHandler
         var q = new QuestionDto(id, "café", null);
         if (path == "/api/v1/ask")
         {
-            var body = await request.Content!.ReadFromJsonAsync<CreateQuestion>(cancellationToken: cancellationToken);
+            var body = await request.Content!.ReadFromJsonAsync<AskQuestion>(cancellationToken: cancellationToken);
             var outcome = body?.Text == "verified"
                 ? new HistoryAnswerDto(id, "verified_history", "oui", DateTimeOffset.UtcNow)
-                : new HistoryAnswerDto(id, "pending_human", body?.Text == "unverified leak" ? "unverified" : null, null);
+                : new HistoryAnswerDto(id, "pending_human", body?.Text == "unverified leak" ? "unverified" : null, null, RequestId, body?.Text == "budget" ? "insufficient_credit" : "no_verified_source");
             return Reply(HttpStatusCode.OK, outcome);
+        }
+        if (path == "/api/v1/human-fallback") return Reply(HttpStatusCode.OK, new[] { new HumanFallbackTaskDto(RequestId, id, "café", "insufficient_credit", "oui", revision, DateTimeOffset.UtcNow) });
+        if (path == $"/api/v1/human-fallback/{RequestId:D}")
+            return Reply(HttpStatusCode.OK, new HumanFallbackStatusDto(RequestId, id, Resolved ? "resolved_human" : "pending_human",
+                Resolved ? "oui" : null, Resolved ? DateTimeOffset.UtcNow : null, Resolved ? DateTimeOffset.UtcNow : null));
+        if (path == $"/api/v1/human-fallback/{RequestId:D}/resolve")
+        {
+            var body = await request.Content!.ReadFromJsonAsync<ResolveHumanFallback>(cancellationToken: cancellationToken);
+            Resolved = body?.Revision == revision;
+            return new HttpResponseMessage(Resolved ? HttpStatusCode.NoContent : HttpStatusCode.BadRequest);
         }
         if (path == $"/api/v1/questions/{id:D}/review")
         {
