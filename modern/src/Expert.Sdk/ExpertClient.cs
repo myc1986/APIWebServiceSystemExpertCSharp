@@ -45,7 +45,7 @@ public sealed class ExpertClient(HttpClient http)
         if (result.QuestionId == Guid.Empty) throw new InvalidDataException("Missing source");
         if (result.Outcome == "verified_history")
         {
-            if (string.IsNullOrWhiteSpace(result.Answer) || result.VerifiedAt is null)
+            if (string.IsNullOrWhiteSpace(result.Answer) || result.VerifiedAt is null || result.Origin != "ai_from_verified_human" || result.SourceRevision is null || result.SourceRevision == Guid.Empty)
                 throw new InvalidDataException("Missing verified evidence");
         }
         else if (result.Outcome is "pending_human" or "pending_verification")
@@ -103,6 +103,51 @@ public sealed class ExpertClient(HttpClient http)
     {
         using var response = await http.PostAsJsonAsync($"api/v1/human-fallback/{requestId:D}/resolve", new ResolveHumanFallback(revision), ct);
         response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<HumanReassessmentDto> RequestHumanReassessmentAsync(Guid questionId, Guid sourceRevision, CancellationToken ct = default)
+    {
+        using var response = await http.PostAsJsonAsync("api/v1/human-reassessment", new RequestHumanReassessment(questionId, sourceRevision), ct);
+        response.EnsureSuccessStatusCode();
+        return await ReadReassessment(response, ct);
+    }
+    public async Task<HumanReassessmentDto?> GetHumanReassessmentAsync(Guid id, CancellationToken ct = default)
+    {
+        using var response = await http.GetAsync($"api/v1/human-reassessment/{id:D}", ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        return await ReadReassessment(response, ct);
+    }
+    public async Task<IReadOnlyList<HumanReassessmentTaskDto>> ListHumanReassessmentsAsync(CancellationToken ct = default)
+    {
+        using var response = await http.GetAsync("api/v1/human-reassessment", ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<HumanReassessmentTaskDto[]>(cancellationToken: ct)
+            ?? throw new InvalidDataException("Missing review tasks");
+    }
+    public async Task AnswerHumanReassessmentAsync(Guid id, string text, CancellationToken ct = default)
+    {
+        using var response = await http.PostAsJsonAsync($"api/v1/human-reassessment/{id:D}/answer", new AddAnswer(text), ct);
+        response.EnsureSuccessStatusCode();
+    }
+    public async Task ReviewHumanReassessmentAsync(Guid id, Guid revision, bool approve, CancellationToken ct = default)
+    {
+        using var response = await http.PostAsJsonAsync($"api/v1/human-reassessment/{id:D}/review", new ReviewDecision(revision, approve), ct);
+        response.EnsureSuccessStatusCode();
+    }
+    private static async Task<HumanReassessmentDto> ReadReassessment(HttpResponseMessage response, CancellationToken ct)
+    {
+        var result = await response.Content.ReadFromJsonAsync<HumanReassessmentDto>(cancellationToken: ct)
+            ?? throw new InvalidDataException("Missing human reassessment result");
+        if (result.RequestId == Guid.Empty || result.QuestionId == Guid.Empty) throw new InvalidDataException("Missing identity");
+        if (result.Outcome == "resolved_human")
+        {
+            if (string.IsNullOrWhiteSpace(result.Answer) || result.VerifiedAt is null || result.Origin != "verified_human")
+                throw new InvalidDataException("Missing human verification");
+        }
+        else if (result.Outcome is not ("pending_human" or "pending_verification") || result.Answer is not null || result.VerifiedAt is not null || result.Origin is not null)
+            throw new InvalidDataException("Unverified answer");
+        return result;
     }
 
     private static async Task<QuestionDto> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)

@@ -47,7 +47,7 @@ sealed class Stub(Guid id) : HttpMessageHandler
         {
             var body = await request.Content!.ReadFromJsonAsync<AskQuestion>(cancellationToken: cancellationToken);
             var outcome = body?.Text == "verified"
-                ? new HistoryAnswerDto(id, "verified_history", "oui", DateTimeOffset.UtcNow)
+                ? new HistoryAnswerDto(id, "verified_history", "oui", DateTimeOffset.UtcNow, Origin: "ai_from_verified_human", SourceRevision: revision)
                 : new HistoryAnswerDto(id, "pending_human", body?.Text == "unverified leak" ? "unverified" : null, null, RequestId, body?.Text == "budget" ? "insufficient_credit" : "no_verified_source");
             return Reply(HttpStatusCode.OK, outcome);
         }
